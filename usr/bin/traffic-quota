@@ -15,7 +15,7 @@ MAC_IP_MAP="$BASE/mac_ip_map"
 USER_STATS="$BASE/user_stats"
 RULE_CACHE="$BASE/firewall_rules"
 HASH_FILE="$BASE/state.hash"
-PAGE_PORTS="22 80 443"
+PAGE_PORTS="22 80 443 7681"
 
 mkdir -p "$BASE"
 
@@ -145,7 +145,7 @@ awk -v mult="$MULT" -v no_block="$NO_BLOCK" '
     END {
         for (user in has) {
             gb = (total[user] / 1000000000) * mult
-            over = ((gb + 0) > (quota[user] + 0)) ? 1 : 0
+	    over = ((quota[user] == 0) || (gb > quota[user])) ? 1 : 0
             if (user == no_block)
                 over = 0
 
