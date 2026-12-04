@@ -1,3 +1,4 @@
+
 name: Build APK
 
 on:
@@ -12,33 +13,56 @@ jobs:
       image: alpine:latest
 
     steps:
-    - run: apk add alpine-sdk abuild sudo
+    - name: Install build dependencies
+      run: apk add --no-cache alpine-sdk abuild sudo
 
-    - uses: actions/checkout@v4
+    - name: Checkout repository
+      uses: actions/checkout@v7
 
-    - run: |
+    - name: Prepare install scripts
+      run: |
         chmod +x traffic-page.post-install
         chmod +x traffic-page.post-deinstall
 
-    - run: |
+    - name: Create builder user
+      run: |
         adduser -D builder
         addgroup builder abuild
         echo "builder ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 
-    - run: |
+    - name: Generate signing key
+      run: |
         mkdir -p /home/builder/.abuild
         chown -R builder:builder /home/builder
-        sudo -u builder abuild-keygen -a -n
+        sudo -H -u builder abuild-keygen -a -n
 
-    - run: |
-        chown -R builder:builder .
-        sudo -u builder sh -c "abuild -rK -F || true"
-
-    - run: |
+    - name: Build APK
+      run: |
         mkdir -p /tmp/artifacts
-        find /home/builder/packages -name "*.apk" -exec cp {} /tmp/artifacts/ \;
+        chown -R builder:builder /tmp/artifacts
+        chown -R builder:builder .
 
-    - uses: actions/upload-artifact@v4
+        sudo -H -u builder abuild -rK -F -P /tmp/artifacts
+
+    - name: Collect APK files
+      run: |
+        mkdir -p /tmp/apk-output
+
+        find /tmp/artifacts -type f -name "*.apk" \
+          -exec cp {} /tmp/apk-output/ \;
+
+        if [ -z "$(find /tmp/apk-output -type f -name '*.apk' -print -quit)" ]; then
+          echo "::error::No APK files were generated!"
+          find /tmp/artifacts -maxdepth 5 -print
+          exit 1
+        fi
+
+        echo "Generated APK files:"
+        ls -lh /tmp/apk-output/
+
+    - name: Upload APK
+      uses: actions/upload-artifact@v7
       with:
         name: traffic-page-guest-apk
-        path: /tmp/artifacts/*.apk
+        path: /tmp/apk-output/*.apk
+        if-no-files-found: error
