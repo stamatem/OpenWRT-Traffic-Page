@@ -36,6 +36,14 @@ jobs:
         chown -R builder:builder /home/builder
         sudo -H -u builder abuild-keygen -a -n
 
+    - name: Trust APK signing key
+      run: |
+        mkdir -p /etc/apk/keys
+        cp /home/builder/.abuild/*.pub /etc/apk/keys/
+        chmod 644 /etc/apk/keys/*.pub
+        echo "Trusted signing keys:"
+        ls -l /etc/apk/keys/
+
     - name: Build APK
       run: |
         mkdir -p /tmp/artifacts
