@@ -1,3 +1,4 @@
+
 #!/bin/busybox sh
 
 TMP_BASE="/tmp/trafficpage"
@@ -19,46 +20,37 @@ trap cleanup EXIT INT TERM
 
 awk '
 function flush() {
-    if (name && mac && ip && (tag == "traffic" || tag == "permanent")) {
+    if (section == "host" && name && mac && ip &&
+        (tag == "traffic" || tag == "permanent")) {
         print name " " mac " " ip
     }
 }
 
-/^config host/ {
+/^config / {
     flush()
-    name=""; mac=""; ip=""; tag=""
+    section = $2
+    name = ""
+    mac = ""
+    ip = ""
+    tag = ""
     next
 }
 
-/option name/ {
-    name=$3
-    gsub("'"'"'", "", name)
+section != "host" {
+    next
 }
 
-/option mac/ {
-    mac=$3
-    gsub("'"'"'", "", mac)
+/option name|option mac|list mac|option ip|option tag|list tag/ {
+    key = $2
+    value = $3
+    gsub(/\047/, "", value)
+
+    if (key == "name") name = value
+    if (key == "mac") mac = value
+    if (key == "ip") ip = value
+    if (key == "tag") tag = value
 }
 
-/list mac/ {
-    mac=$3
-    gsub("'"'"'", "", mac)
-}
-
-/option ip/ {
-    ip=$3
-    gsub("'"'"'", "", ip)
-}
-
-/option tag/ {
-    tag=$3
-    gsub("'"'"'", "", tag)
-}
-
-/list tag/ {
-    tag=$3
-    gsub("'"'"'", "", tag)
-}
 END {
     flush()
 }
