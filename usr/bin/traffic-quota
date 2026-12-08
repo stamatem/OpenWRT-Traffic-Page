@@ -145,7 +145,7 @@ awk -v mult="$MULT" -v no_block="$NO_BLOCK" '
     END {
         for (user in has) {
             gb = (total[user] / 1000000000) * mult
-	    over = ((quota[user] == 0) || (gb > quota[user])) ? 1 : 0
+	    over = ((quota[user] == 0) || (gb >= quota[user])) ? 1 : 0
             if (user == no_block)
                 over = 0
 
