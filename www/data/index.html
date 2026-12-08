@@ -415,7 +415,7 @@ async function load() {
       let percent = quota > 0 ? (totalGB / quota) * 100 : (totalGB > 0 ? 100 : 0);
       if (percent > 100) percent = 100;
 
-      const over = totalGB > quota;
+      const over = totalGB >= quota;
 
       let color = 'linear-gradient(90deg, #16a34a, #4ade80)';
       if (percent > 70) color = 'linear-gradient(90deg, #facc15, #f97316)';
@@ -462,7 +462,7 @@ async function load() {
 
       const el = elements[user];
 
-      el.name.textContent = `${user} ${over ? '🔴' : ''}`;
+      el.name.textContent = `${user.replace(/_/g, ' ')} ${over ? '🔴' : ''}`;
 
       el.paid.innerHTML = payData.paid && payData.paid[user]
         ? '<span class="paid-box">PAID</span>'
